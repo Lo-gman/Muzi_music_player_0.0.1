@@ -284,7 +284,11 @@ object Engine {
     fun refreshCover() {
         val t = current ?: return
         Covers.load(app, t, 400) { b ->
-            if (current?.key == t.key) { cover = b; notifyChanged() }
+            if (current?.key == t.key) {
+                cover = b
+                Themes.updateDynamicTheme(b)
+                notifyChanged()
+            }
         }
     }
 

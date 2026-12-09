@@ -101,6 +101,15 @@ class MainActivity : Activity(), Engine.Listener {
 
     override fun onChanged() {
         runOnUiThread {
+            if (Prefs.theme == "dynamic") {
+                Themes.updateDynamicTheme(Engine.cover)
+                val newTheme = Themes.byName("dynamic")
+                if (appTheme.bg != newTheme.bg || appTheme.acc != newTheme.acc) {
+                    appTheme = newTheme
+                    buildUi(page)
+                    return@runOnUiThread
+                }
+            }
             playPage.refresh()
             // In wide layout library is always visible; in portrait refresh only when active
             if (isWideLayout() || page == 1) libPage.refresh()
@@ -305,8 +314,11 @@ class MainActivity : Activity(), Engine.Listener {
     }
 
     fun changeTheme(name: String) {
-        if (name == Prefs.theme) return
+        if (name == Prefs.theme && name != "dynamic") return
         Prefs.theme = name
+        if (name == "dynamic") {
+            Themes.updateDynamicTheme(Engine.cover)
+        }
         appTheme = Themes.byName(name)
         buildUi(2)
     }
@@ -585,7 +597,7 @@ class MainActivity : Activity(), Engine.Listener {
     fun showMenu(t: Track) {
         val th = appTheme
         val (d, box) = panel()
-        val ti = label(t.title, 20f, th.fg)
+        val ti = label(t.title, 20f, th.fg).also { it.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) }
         ti.maxLines = 1
         ti.ellipsize = android.text.TextUtils.TruncateAt.END
         box.addView(ti)

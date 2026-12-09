@@ -44,7 +44,7 @@ abstract class Page(val act: MainActivity) {
 // NOW PLAYING
 // =====================================================================================
 class PlayerPage(act: MainActivity) : Page(act) {
-    private val title = text(22f, th.fg)
+    private val title = text(22f, th.fg).also { it.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD) }
     private val artist = text(14f, th.mute, false)
     private val heart = act.iconView(R.drawable.ic_n_heart, th.fg, 30, 3)
     private val cover = CoverView(act)
@@ -207,20 +207,36 @@ class PlayerPage(act: MainActivity) : Page(act) {
             return rootLayout
         }
 
-        // Portrait mode matching the user's screenshot exactly
+        // Portrait mode with sharp bottom cover corners, removed previous background changes, empty line space above song name
+        val frame = FrameLayout(act)
+
         val col = LinearLayout(act)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding(act.dp(22), act.dp(12), act.dp(22), act.dp(16))
+        col.setPadding(act.dp(24), act.dp(16), act.dp(24), act.dp(24))
 
-        val dm = act.resources.displayMetrics
-        val lw = minOf(act.dp(175), (dm.widthPixels * 0.406f).toInt())
+        // Top Row: Logo + empty spacer
+        val topRow = LinearLayout(act)
+        topRow.orientation = LinearLayout.HORIZONTAL
+        topRow.gravity = Gravity.CENTER_VERTICAL
+        
+        val lw = act.dp(121) // 110 + 10%
         val lh = lw * 142 / 520
         val logo = act.buildLogo(th)
         logo.contentDescription = "Muzic"
-        val llp = LinearLayout.LayoutParams(lw, lh)
-        llp.topMargin = act.dp(4)
-        llp.bottomMargin = act.dp(16)
-        col.addView(logo, llp)
+        topRow.addView(logo, lp(lw, lh))
+        topRow.addView(FrameLayout(act), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        col.addView(topRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // Leave two line space between logo and song name (~28dp)
+        col.addView(View(act), lp(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(28)))
+
+        // Empty line space above the song name
+        col.addView(View(act), lp(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(16)))
+
+        // Song Name & Artist ABOVE the cover (Astoria font for Now Playing title, Ubuntu for artist)
+        val astoriaTypeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        title.typeface = astoriaTypeface
+        artist.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
 
         val head = LinearLayout(act)
         head.orientation = LinearLayout.HORIZONTAL
@@ -228,53 +244,81 @@ class PlayerPage(act: MainActivity) : Page(act) {
         val tcol = LinearLayout(act)
         tcol.orientation = LinearLayout.VERTICAL
         tcol.addView(title, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        tcol.addView(artist, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = act.dp(3) })
-        head.addView(tcol, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.rightMargin = act.dp(12) })
-        head.addView(heart, lp(act.dp(32), act.dp(32)))
+        tcol.addView(artist, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = act.dp(4) })
+        head.addView(tcol, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.rightMargin = act.dp(16) })
+        head.addView(heart, lp(act.dp(34), act.dp(34)))
         col.addView(head, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = act.dp(16) })
 
-        val row = LinearLayout(act)
-        row.orientation = LinearLayout.HORIZONTAL
-        val sq = SquareLayout(act)
-        sq.addView(cover, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        row.addView(sq, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val side = LinearLayout(act)
-        side.orientation = LinearLayout.VERTICAL
-        side.gravity = Gravity.CENTER_HORIZONTAL
-        side.addView(shuffleBtn, lp(act.dp(36), act.dp(36)))
-        side.addView(repeatBtn, lp(act.dp(36), act.dp(36)).also { it.topMargin = act.dp(12) })
-        side.addView(FrameLayout(act), lp(act.dp(1), 0, 1f))
-        side.addView(listBtn, lp(act.dp(36), act.dp(36)))
-        row.addView(side, lp(act.dp(40), ViewGroup.LayoutParams.MATCH_PARENT).also { it.leftMargin = act.dp(12) })
-        col.addView(row, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Album Cover Art with sharp bottom corners & bottom edge fade
+        val coverContainer = FrameLayout(act)
+        coverContainer.addView(cover, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        
+        val fadeView = View(act)
+        fadeView.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.TRANSPARENT, th.bg)
+        )
+        val fadeLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(48), Gravity.BOTTOM)
+        coverContainer.addView(fadeView, fadeLp)
 
-        col.addView(seek, lp(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(28)).also { it.topMargin = act.dp(24) })
+        val sq = SquareLayout(act)
+        sq.addView(coverContainer, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        
+        val coverBg = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadii = floatArrayOf(act.dpf(10f), act.dpf(10f), act.dpf(10f), act.dpf(10f), 0f, 0f, 0f, 0f) // top rounded, bottom sharp
+            setColor(Color.TRANSPARENT)
+        }
+        sq.background = coverBg
+        sq.clipToOutline = true
+        col.addView(sq, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = act.dp(20) })
+
+        // Seek Bar & Timestamps
+        col.addView(seek, lp(ViewGroup.LayoutParams.MATCH_PARENT, act.dp(28)).also { it.bottomMargin = act.dp(4) })
         val times = LinearLayout(act)
         times.orientation = LinearLayout.HORIZONTAL
         times.addView(tCur, lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         times.addView(tDur, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        col.addView(times, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.leftMargin = act.dp(4); it.rightMargin = act.dp(4) })
+        col.addView(times, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.leftMargin = act.dp(4); it.rightMargin = act.dp(4); it.bottomMargin = act.dp(16) })
 
-        val pPrevSize = act.dp(48)
-        val pCtlSize = act.dp(64)
-        val pCtlMargin = act.dp(30)
+        // Playback Controls (Prev, Play/Pause, Next centered horizontally)
+        val pPrevSize = act.dp(52)
+        val pCtlSize = act.dp(72)
+        val pCtlMargin = act.dp(32)
         val ctl = LinearLayout(act)
         ctl.orientation = LinearLayout.HORIZONTAL
         ctl.gravity = Gravity.CENTER
         ctl.addView(prevBtn, lp(pPrevSize, pPrevSize))
         ctl.addView(playBtn, lp(pCtlSize, pCtlSize).also { it.leftMargin = pCtlMargin; it.rightMargin = pCtlMargin })
         ctl.addView(nextBtn, lp(pPrevSize, pPrevSize))
-        col.addView(ctl, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = act.dp(32); it.bottomMargin = act.dp(20) })
+        col.addView(ctl, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = act.dp(16) })
 
         val scroll = ScrollView(act)
         scroll.isVerticalScrollBarEnabled = false
+        scroll.isFillViewport = true
         scroll.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val frame = FrameLayout(act)
+        
         frame.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val lpMore = FrameLayout.LayoutParams(act.dp(44), act.dp(44), Gravity.BOTTOM or Gravity.END)
-        lpMore.rightMargin = act.dp(18)
-        lpMore.bottomMargin = act.dp(12)
-        frame.addView(moreBtn, lpMore)
+
+        // 3-dots settings button in the bottom-left corner
+        val moreLp = FrameLayout.LayoutParams(act.dp(44), act.dp(44), Gravity.BOTTOM or Gravity.START)
+        moreLp.leftMargin = act.dp(20)
+        moreLp.bottomMargin = act.dp(16)
+        frame.addView(moreBtn, moreLp)
+
+        // Library, shuffle, and rewind (repeat) in line in the bottom right corner
+        val bottomControls = LinearLayout(act)
+        bottomControls.orientation = LinearLayout.HORIZONTAL
+        bottomControls.gravity = Gravity.CENTER_VERTICAL
+        bottomControls.addView(shuffleBtn, lp(act.dp(36), act.dp(36)))
+        bottomControls.addView(repeatBtn, lp(act.dp(36), act.dp(36)).also { it.leftMargin = act.dp(8) })
+        bottomControls.addView(listBtn, lp(act.dp(36), act.dp(36)).also { it.leftMargin = act.dp(8) })
+        
+        val bcLp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+        bcLp.rightMargin = act.dp(20)
+        bcLp.bottomMargin = act.dp(16)
+        frame.addView(bottomControls, bcLp)
+
         return frame
     }
 
@@ -353,7 +397,7 @@ class LibraryPage(act: MainActivity) : Page(act) {
     private inner class Row {
         val root = LinearLayout(act)
         val cv = CoverView(act)
-        val nm = text(16f, th.fg)
+        val nm = text(16f, th.fg).also { it.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL) }
         val ar = text(12f, th.mute, false)
         val du = text(12f, th.mute, false)
         val hb = act.iconView(R.drawable.ic_n_heart, th.mute, 26, 3)

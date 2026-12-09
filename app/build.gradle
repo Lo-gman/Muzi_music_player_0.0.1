@@ -38,4 +38,6 @@ android {
 
 // No third-party libraries: the whole app uses only the Android platform APIs.
 dependencies {
+    implementation 'androidx.palette:palette-ktx:1.0.0'
+    implementation 'androidx.core:core-ktx:1.15.0'
 }

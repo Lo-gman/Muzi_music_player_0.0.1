@@ -207,11 +207,7 @@ class PlaybackService : MediaBrowserService(), Engine.Listener {
         } catch (e: Exception) { }
     }
 
-    private fun updateWidgets(live: Boolean) {
-        val t = Engine.current
-        val fav = t != null && Lib.isFav(t.key)
-        PlayerWidgetProvider.update(this, t?.title ?: "Muzi Music", t?.artist ?: "Tap to open", Engine.playing, fav, Engine.cover, live)
-        PlayerWidgetProviderLight.push(this)
+    private fun updateWidgets() {
     }
 
     // ---------------------------------------------------------------- notification
@@ -301,7 +297,7 @@ class PlaybackService : MediaBrowserService(), Engine.Listener {
     @Suppress("DEPRECATION")
     private fun refresh() {
         updateSession()
-        updateWidgets(true)
+        updateWidgets()
         val n = buildNotification()
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Engine.playing) {
@@ -335,7 +331,7 @@ class PlaybackService : MediaBrowserService(), Engine.Listener {
         Engine.removeListener(this)
         try { unregisterReceiver(receiver) } catch (e: Exception) { }
         try { session?.isActive = false; session?.release() } catch (e: Exception) { }
-        updateWidgets(false)
+        updateWidgets()
         stopForeground(true)
         super.onDestroy()
     }

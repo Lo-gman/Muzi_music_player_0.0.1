@@ -84,7 +84,7 @@ class PlayerWidgetProvider : AppWidgetProvider() {
                 title = p.getString("title", "Muzi Music")
                 artist = p.getString("artist", "Tap to open")
             }
-            val rv = RemoteViews(ctx.packageName, R.layout.widget_player)
+            val rv = RemoteViews(ctx.packageName, R.layout.lune_widget_layout)
             rv.setTextViewText(R.id.w_title, (title ?: "Muzi Music").uppercase())
             rv.setTextViewText(R.id.w_artist, (artist ?: "").uppercase())
             val c = cover

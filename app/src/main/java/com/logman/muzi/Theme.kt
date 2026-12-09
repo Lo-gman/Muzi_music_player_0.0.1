@@ -1,6 +1,8 @@
 package com.logman.muzi
 
+import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.palette.graphics.Palette
 
 class AppTheme(
     val name: String,
@@ -24,16 +26,70 @@ object Themes {
         "light", 0xFFBCE0DF.toInt(), 0xFF14181D.toInt(), Color.argb(148, 20, 24, 29), Color.argb(51, 20, 24, 29),
         0xFF2A3FD6.toInt(), Color.argb(15, 20, 24, 29), 0xFF0093B8.toInt(), true, 0xFF102020.toInt()
     )
-    val normal = AppTheme(
-        "normal", 0xFF00D0FF.toInt(), 0xFF10262A.toInt(), Color.argb(163, 16, 38, 42), Color.argb(66, 16, 38, 42),
-        0xFF004F73.toInt(), Color.argb(20, 16, 38, 42), 0xFF0B2A6B.toInt(), true, 0xFF0B2A6B.toInt()
-    )
     val purple = AppTheme(
         "purple", 0xFF1D0F3D.toInt(), 0xFFF4ECFF.toInt(), Color.argb(153, 244, 236, 255), Color.argb(51, 244, 236, 255),
         0xFFB970FF.toInt(), Color.argb(20, 244, 236, 255), 0xFF00D0FF.toInt(), false, 0xFFE8E8E8.toInt()
     )
-    val all = listOf(dark, light, normal, purple)
+    val blue = AppTheme(
+        "blue", 0xFF74CEF5.toInt(), 0xFF0A192F.toInt(), Color.argb(170, 10, 25, 47), Color.argb(50, 10, 25, 47),
+        0xFF1A73E8.toInt(), Color.argb(20, 10, 25, 47), 0xFF0D47A1.toInt(), true, 0xFF0A192F.toInt()
+    )
+    var dynamic = AppTheme(
+        "dynamic", 0xFF12161F.toInt(), 0xFFF0F4F8.toInt(), Color.argb(140, 240, 244, 248), Color.argb(40, 240, 244, 248),
+        0xFF00D2FF.toInt(), Color.argb(15, 240, 244, 248), 0xFF3B5BFF.toInt(), false, 0xFFE8E8E8.toInt()
+    )
+
+    val all = listOf(dark, light, purple, blue, dynamic)
+
+    fun updateDynamicTheme(bmp: Bitmap?) {
+        if (bmp == null || bmp.isRecycled) return
+        try {
+            val palette = Palette.from(bmp).generate()
+
+            // Extract accent swatch: vibrant -> light vibrant -> dark vibrant -> dominant -> pixel sample
+            val accCol = palette.vibrantSwatch?.rgb
+                ?: palette.lightVibrantSwatch?.rgb
+                ?: palette.darkVibrantSwatch?.rgb
+                ?: palette.dominantSwatch?.rgb
+                ?: bmp.getPixel(bmp.width / 2, bmp.height / 2)
+
+            // Extract background swatch: dark muted -> dark vibrant -> dominant -> pixel sample
+            val darkVal: Int? = palette.darkMutedSwatch?.rgb
+                ?: palette.darkVibrantSwatch?.rgb
+                ?: palette.dominantSwatch?.rgb
+
+            val bgCol = if (darkVal != null) {
+                val hsv = FloatArray(3)
+                Color.colorToHSV(darkVal, hsv)
+                hsv[2] = minOf(hsv[2], 0.18f)
+                Color.HSVToColor(hsv)
+            } else {
+                val p = bmp.getPixel(bmp.width / 2, bmp.height / 2)
+                Color.rgb(Color.red(p) / 4, Color.green(p) / 4, Color.blue(p) / 4)
+            }
+
+            val isLight = false
+            val fgCol = 0xFFF2F4F7.toInt()
+            val muteCol = Color.argb(160, 242, 244, 247)
+            val lineCol = Color.argb(45, 242, 244, 247)
+            val rowCol = Color.argb(18, 242, 244, 247)
+
+            dynamic = AppTheme(
+                "dynamic", bgCol, fgCol,
+                muteCol, lineCol,
+                accCol, rowCol,
+                accCol, isLight, fgCol
+            )
+        } catch (_: Exception) { }
+    }
+
     /** Colour shown inside each theme button in Settings. */
-    fun swatch(t: AppTheme): Int = if (t.name == "purple") 0xFF7A2FD0.toInt() else t.bg
+    fun swatch(t: AppTheme): Int = when (t.name) {
+        "purple" -> 0xFF7A2FD0.toInt()
+        "blue" -> 0xFF1A73E8.toInt()
+        "dynamic" -> 0xFF00D2FF.toInt()
+        else -> t.bg
+    }
+
     fun byName(n: String): AppTheme = all.firstOrNull { it.name == n } ?: dark
 }
