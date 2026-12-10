@@ -39,7 +39,8 @@ object Themes {
         0xFF00D2FF.toInt(), Color.argb(15, 240, 244, 248), 0xFF3B5BFF.toInt(), false, 0xFFE8E8E8.toInt()
     )
 
-    val all = listOf(dark, light, purple, blue, dynamic)
+    /** Returns all themes including the current dynamic theme. Computed so it always reflects the latest dynamic. */
+    fun all(): List<AppTheme> = listOf(dark, light, purple, blue, dynamic)
 
     fun updateDynamicTheme(bmp: Bitmap?) {
         if (bmp == null || bmp.isRecycled) return
@@ -68,17 +69,21 @@ object Themes {
                 Color.rgb(Color.red(p) / 4, Color.green(p) / 4, Color.blue(p) / 4)
             }
 
-            val isLight = false
-            val fgCol = 0xFFF2F4F7.toInt()
-            val muteCol = Color.argb(160, 242, 244, 247)
-            val lineCol = Color.argb(45, 242, 244, 247)
-            val rowCol = Color.argb(18, 242, 244, 247)
+            // Determine whether the background is light or dark using relative luminance
+            val luminance = (0.299f * Color.red(bgCol) + 0.587f * Color.green(bgCol) + 0.114f * Color.blue(bgCol)) / 255f
+            val isLight = luminance > 0.5f
+
+            val fgCol = if (isLight) 0xFF14181D.toInt() else 0xFFF2F4F7.toInt()
+            val muteCol = if (isLight) Color.argb(148, 20, 24, 29) else Color.argb(160, 242, 244, 247)
+            val lineCol = if (isLight) Color.argb(51, 20, 24, 29) else Color.argb(45, 242, 244, 247)
+            val rowCol = if (isLight) Color.argb(15, 20, 24, 29) else Color.argb(18, 242, 244, 247)
+            val swatchTextCol = if (isLight) 0xFF102020.toInt() else 0xFFE8E8E8.toInt()
 
             dynamic = AppTheme(
                 "dynamic", bgCol, fgCol,
                 muteCol, lineCol,
                 accCol, rowCol,
-                accCol, isLight, fgCol
+                accCol, isLight, swatchTextCol
             )
         } catch (_: Exception) { }
     }
@@ -91,5 +96,5 @@ object Themes {
         else -> t.bg
     }
 
-    fun byName(n: String): AppTheme = all.firstOrNull { it.name == n } ?: dark
+    fun byName(n: String): AppTheme = all().firstOrNull { it.name == n } ?: dark
 }

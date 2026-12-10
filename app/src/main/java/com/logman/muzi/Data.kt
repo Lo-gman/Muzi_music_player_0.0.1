@@ -171,6 +171,7 @@ object Lib {
         return when (sort) {
             "recent" -> list.sortedByDescending { it.added }
             "artist" -> list.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() }))
+            "album" -> list.sortedWith(compareBy({ it.album.lowercase() }, { it.title.lowercase() }))
             else -> list.sortedBy { it.title.lowercase() }
         }
     }

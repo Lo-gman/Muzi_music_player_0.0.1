@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -591,6 +592,68 @@ class MainActivity : Activity(), Engine.Listener {
         row.addView(l, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.rightMargin = dp(10) })
         row.addView(r, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(14) })
+    }
+
+    data class AudioDeviceOption(val name: String, val type: Int, val androidDevice: android.media.AudioDeviceInfo?)
+
+    fun getConnectedAudioDevices(): List<AudioDeviceOption> {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        val list = mutableListOf<AudioDeviceOption>()
+        list.add(AudioDeviceOption("Built-in Speaker", 1, null))
+        
+        if (Build.VERSION.SDK_INT >= 23) {
+            try {
+                val devices = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                for (dev in devices) {
+                    val type = dev.type
+                    if (type == 3 || type == 4 || type == 7 || type == 8 || type == 22 || type == 26) {
+                        val devName = dev.productName?.toString()?.takeIf { it.isNotEmpty() } ?: when (type) {
+                            7, 8 -> "Bluetooth Audio"
+                            22 -> "USB Audio Device"
+                            else -> "Wired Headset"
+                        }
+                        list.add(AudioDeviceOption(devName, type, dev))
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+        return list
+    }
+
+    fun routeAudioTo(option: AudioDeviceOption) {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        if (Build.VERSION.SDK_INT >= 31 && option.androidDevice != null) {
+            try {
+                am.setCommunicationDevice(option.androidDevice)
+            } catch (e: Exception) { }
+        } else {
+            // Legacy handling: avoid forcing Bluetooth SCO (which is mono voice call mode) for music playback.
+            // Only toggle speakerphone for built-in speaker; let Android route A2DP/wired headsets natively.
+            if (option.type == 1) {
+                am.isSpeakerphoneOn = true
+            } else {
+                am.isSpeakerphoneOn = false
+            }
+        }
+        Toast.makeText(this, "Routed to ${option.name}", Toast.LENGTH_SHORT).show()
+    }
+
+    fun showAudioOutputDialog() {
+        val devices = getConnectedAudioDevices()
+        val th = appTheme
+        val (d, box) = panel()
+        box.addView(label("Audio Output Device", 22f, th.fg))
+        box.addView(label("Select connected audio output", 13f, th.mute, false), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = dp(12); it.topMargin = dp(2) })
+        box.addView(divider())
+        for (dev in devices) {
+            box.addView(rowButton(dev.name, th.fg, false) {
+                d.dismiss()
+                routeAudioTo(dev)
+            })
+            box.addView(divider())
+        }
+        box.addView(rowButton("Cancel", th.mute, false) { d.dismiss() })
+        d.show()
     }
 
     /** Long-press on a song name: share or delete. */

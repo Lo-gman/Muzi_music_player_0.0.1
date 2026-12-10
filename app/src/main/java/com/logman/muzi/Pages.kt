@@ -214,7 +214,7 @@ class PlayerPage(act: MainActivity) : Page(act) {
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(act.dp(24), act.dp(16), act.dp(24), act.dp(24))
 
-        // Top Row: Logo + empty spacer
+        // Top Row: Logo on left, settings 3-dots on right
         val topRow = LinearLayout(act)
         topRow.orientation = LinearLayout.HORIZONTAL
         topRow.gravity = Gravity.CENTER_VERTICAL
@@ -225,6 +225,7 @@ class PlayerPage(act: MainActivity) : Page(act) {
         logo.contentDescription = "Muzic"
         topRow.addView(logo, lp(lw, lh))
         topRow.addView(FrameLayout(act), lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topRow.addView(moreBtn, lp(act.dp(36), act.dp(36)))
         col.addView(topRow, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         // Leave two line space between logo and song name (~28dp)
@@ -299,12 +300,6 @@ class PlayerPage(act: MainActivity) : Page(act) {
         scroll.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         
         frame.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        // 3-dots settings button in the bottom-left corner
-        val moreLp = FrameLayout.LayoutParams(act.dp(44), act.dp(44), Gravity.BOTTOM or Gravity.START)
-        moreLp.leftMargin = act.dp(20)
-        moreLp.bottomMargin = act.dp(16)
-        frame.addView(moreBtn, moreLp)
 
         // Library, shuffle, and rewind (repeat) in line in the bottom right corner
         val bottomControls = LinearLayout(act)
@@ -527,10 +522,10 @@ class LibraryPage(act: MainActivity) : Page(act) {
 
         val row = LinearLayout(act)
         row.orientation = LinearLayout.HORIZONTAL
-        for (s in listOf("name", "recent", "artist")) {
+        for (s in listOf("name", "recent", "artist", "album")) {
             row.addView(chip(s) { Prefs.sort = s; reload() }, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.rightMargin = act.dp(8) })
         }
-        row.addView(chip("favorites") { favOnly = !favOnly; reload() }, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(chip("fav") { favOnly = !favOnly; reload() }, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val hs = HorizontalScrollView(act)
         hs.isHorizontalScrollBarEnabled = false
         hs.addView(row)
@@ -549,7 +544,7 @@ class LibraryPage(act: MainActivity) : Page(act) {
 
     private fun drawChips() {
         for ((label, c) in chips) {
-            val on = if (label == "favorites") favOnly else Prefs.sort == label
+            val on = if (label == "fav") favOnly else Prefs.sort == label
             c.setTextColor(if (on) th.acc else th.fg)
             c.background = act.boxBackground(Color.TRANSPARENT, if (on) th.acc else th.line, 1)
         }
@@ -674,7 +669,7 @@ class SettingsPage(act: MainActivity) : Page(act) {
         col.addView(sectionTitle("theme"), lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = act.dp(22) })
         val trow = LinearLayout(act)
         trow.orientation = LinearLayout.HORIZONTAL
-        for (t in Themes.all) {
+        for (t in Themes.all()) {
             val b = TextView(act)
             b.text = t.name
             b.gravity = Gravity.CENTER
@@ -685,7 +680,7 @@ class SettingsPage(act: MainActivity) : Page(act) {
             b.tag = t.name
             b.setOnClickListener { act.changeTheme(t.name) }
             themeBtns.add(b)
-            val g = act.boxBackground(bgc, if (t.name == th.name) Color.WHITE else th.line, if (t.name == th.name) 2 else 1, 6)
+            val g = act.boxBackground(bgc, if (t.name == th.name) Color.WHITE else th.line, if (t.name == th.name) 2 else 1, 0)
             b.background = g
             trow.addView(b, lp(0, act.dp(54), 1f).also { it.rightMargin = act.dp(8) })
         }
